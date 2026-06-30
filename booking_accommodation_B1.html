@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Booking Accommodation — квест B1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky1:#bfe3f5; --sky2:#e9f5fb;
+  --ink:#1f2d4a; --ink2:#5a6a86;
+  --card:#ffffff; --line:#dfe6f2;
+  --amber:#ffb02e; --amber-d:#f0980d;
+  --blue:#3d7be0; --blue-d:#2a5fbd;
+  --coral:#ff7a59;
+  --ok:#2e9e5b; --ok-bg:#e7f7ee; --ok-line:#9fdcb8;
+  --bad:#e63946; --bad-bg:#fdeced; --bad-line:#f3b6bb;
+  --radius:16px;
+  --shadow:0 6px 20px rgba(31,45,74,.12);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;}
+body{
+  font-family:'Nunito',system-ui,sans-serif;
+  color:var(--ink);
+  background:linear-gradient(180deg,var(--sky1),var(--sky2));
+  transition:background .9s ease;
+  overflow:hidden;
+}
+h1,h2,h3,.display{font-family:'Baloo 2',system-ui,sans-serif; font-weight:700; font-style:normal;}
+.app{display:flex; flex-direction:column; height:100vh; max-width:760px; margin:0 auto;}
+
+/* ---------- HUD ---------- */
+.hud{padding:8px 12px 6px; flex:0 0 auto;}
+.hud-row{display:flex; align-items:center; gap:8px;}
+.score-pill{
+  display:flex; align-items:center; gap:6px;
+  background:var(--card); border:2px solid var(--line);
+  border-radius:999px; padding:5px 12px; box-shadow:var(--shadow);
+  font-weight:800; font-size:15px; white-space:nowrap;
+}
+.score-pill .star{font-size:16px;}
+#score{font-family:'Baloo 2'; min-width:34px; text-align:right; transition:transform .18s;}
+.score-bump{transform:scale(1.35); color:var(--amber-d);}
+.stars-mini{margin-left:auto; font-size:14px; letter-spacing:1px;}
+.stars-mini .on{filter:none;} .stars-mini .off{opacity:.28;}
+
+.journey{margin-top:8px; background:var(--card); border:2px solid var(--line);
+  border-radius:999px; padding:5px 8px; box-shadow:var(--shadow); position:relative;}
+.journey-track{position:relative; height:18px;}
+.journey-fill{position:absolute; left:0; top:50%; transform:translateY(-50%);
+  height:7px; border-radius:999px; background:linear-gradient(90deg,var(--amber),var(--coral)); width:0%; transition:width .5s ease;}
+.journey-base{position:absolute; left:0; top:50%; transform:translateY(-50%); height:7px; width:100%; border-radius:999px; background:#eef2f8;}
+.plane{position:absolute; top:50%; transform:translate(-50%,-50%); transition:left .5s ease; left:0%; width:26px; height:26px;}
+.hotel-end{position:absolute; right:-2px; top:50%; transform:translateY(-50%); width:24px; height:24px;}
+.journey-label{font-size:11px; color:var(--ink2); font-weight:700; text-align:center; margin-top:2px;}
+
+/* ---------- Stage area ---------- */
+.stage{flex:1 1 auto; overflow-y:auto; overflow-x:hidden; padding:6px 14px 14px;}
+.stage-banner{display:flex; align-items:center; gap:10px; margin:4px 0 10px;}
+.stage-icon{width:42px;height:42px;flex:0 0 auto;}
+.stage-banner .t{font-size:13px; color:var(--ink2); font-weight:800; text-transform:uppercase; letter-spacing:.5px;}
+.stage-banner .h{font-size:19px; line-height:1.05;}
+.progress-dots{font-size:12px; color:var(--ink2); font-weight:700; margin-bottom:6px;}
+
+.q-card{background:var(--card); border:2px solid var(--line); border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:14px; margin-bottom:10px;}
+.prompt{font-size:16px; font-weight:700; line-height:1.3; margin:0 0 4px;}
+.subprompt{font-size:13.5px; color:var(--ink2); font-weight:600; margin:0 0 8px;}
+.en-text{font-size:16px; line-height:1.45;}
+
+/* options */
+.opts{display:grid; gap:8px; grid-template-columns:1fr;}
+.opts.two{grid-template-columns:1fr 1fr;}
+.opt{display:flex; align-items:center; gap:8px; text-align:left; width:100%;
+  background:#f7f9fd; border:2px solid var(--line); border-radius:12px;
+  padding:11px 13px; font:inherit; font-weight:700; font-size:15px; color:var(--ink);
+  cursor:pointer; transition:transform .08s, border-color .15s, background .15s;}
+.opt:hover{border-color:var(--blue);}
+.opt:active{transform:scale(.98);}
+.opt.is-ok{background:var(--ok-bg); border-color:var(--ok-line); color:var(--ok);}
+.opt.is-bad{background:var(--bad-bg); border-color:var(--bad-line); color:var(--bad);}
+.opt.dim{opacity:.5;}
+.opt-em{font-size:20px;}
+
+.tf-wrap{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.tf-btn{font-size:17px; padding:16px;}
+
+/* input */
+.inp-row{display:flex; gap:8px; flex-wrap:wrap;}
+.txt{flex:1 1 160px; min-width:140px; font:inherit; font-size:17px; font-weight:700;
+  padding:12px 14px; border:2px solid var(--line); border-radius:12px; background:#f7f9fd; color:var(--ink);}
+.txt:focus{outline:none; border-color:var(--blue);}
+.btn{font:inherit; font-weight:800; font-size:15px; border:none; border-radius:12px;
+  padding:12px 18px; cursor:pointer; background:var(--blue); color:#fff; box-shadow:var(--shadow);
+  transition:transform .08s, filter .15s;}
+.btn:hover{filter:brightness(1.05);} .btn:active{transform:scale(.97);}
+.btn.amber{background:var(--amber);} .btn.ghost{background:#eef2f8; color:var(--ink); box-shadow:none; border:2px solid var(--line);}
+.btn.small{padding:8px 13px; font-size:13.5px;}
+.attempts{font-size:12.5px; color:var(--ink2); font-weight:700; margin-top:6px;}
+.hint-line{font-size:13px; color:var(--ink2); font-weight:600; margin-top:6px;}
+
+/* tiles (build / rank) */
+.tiles, .bank{display:flex; flex-wrap:wrap; gap:7px; margin-top:4px;}
+.tile{background:#fff; border:2px solid var(--line); border-radius:10px; padding:8px 12px;
+  font:inherit; font-weight:700; font-size:15px; cursor:pointer; color:var(--ink);
+  transition:transform .08s, border-color .12s;}
+.tile:hover{border-color:var(--blue);} .tile:active{transform:scale(.95);}
+.tile.used{opacity:.32; pointer-events:none;}
+.build-line{min-height:46px; background:#f4f7fc; border:2px dashed var(--line);
+  border-radius:12px; padding:8px; display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;}
+.build-line .tile{background:#eaf1ff; border-color:#cfe0ff;}
+
+/* memory */
+.mem-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:7px;}
+.mem-card{aspect-ratio:1/1.18; border-radius:12px; border:2px solid var(--line); background:#eef2f8;
+  display:flex; align-items:center; justify-content:center; text-align:center; padding:6px;
+  font-weight:800; font-size:13px; cursor:pointer; color:var(--ink); line-height:1.1;
+  transition:transform .1s, background .15s, border-color .15s; word-break:break-word;}
+.mem-card .q{font-size:22px; color:var(--blue);}
+.mem-card.flip{background:#fff; border-color:var(--blue);}
+.mem-card.matched{background:var(--ok-bg); border-color:var(--ok-line); color:var(--ok); cursor:default;}
+.mem-card.ru{font-size:12.5px;}
+
+/* gap */
+.gap-text{font-size:15.5px; line-height:1.7;}
+.gap-slot{display:inline-block; min-width:78px; border-bottom:2px solid var(--blue);
+  text-align:center; font-weight:800; color:var(--blue); padding:0 4px; margin:0 2px;}
+.gap-slot.active{background:#eaf1ff;}
+.gap-slot.filled{border-bottom-color:var(--line); color:var(--ink);}
+.gap-slot.ok{color:var(--ok); border-bottom-color:var(--ok-line);}
+.gap-slot.bad{color:var(--bad); border-bottom-color:var(--bad-line);}
+
+/* boss */
+.boss-stage{display:flex; flex-direction:column; align-items:center;}
+.boss-hp-wrap{width:100%; max-width:360px; margin:2px auto 6px;}
+.boss-hp-bar{height:16px; background:#f0d3d5; border-radius:999px; overflow:hidden; border:2px solid #e7b6ba;}
+.boss-hp-fill{height:100%; background:linear-gradient(90deg,#e63946,#ff7a59); transition:width .4s ease; width:100%;}
+.boss-hp-label{font-size:12px; font-weight:800; color:var(--bad); text-align:center; margin-top:2px;}
+.boss-svg{width:120px; height:120px; transition:transform .2s;}
+.boss-hit{animation:hit .3s;}
+@keyframes hit{0%{transform:translateX(0)}25%{transform:translateX(-7px) rotate(-4deg)}75%{transform:translateX(7px) rotate(4deg)}100%{transform:translateX(0)}}
+
+/* feedback */
+.fb{position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:50; padding:16px;}
+.fb-back{position:absolute; inset:0; background:rgba(31,45,74,.28);}
+.fb-card{position:relative; background:#fff; border-radius:18px; padding:18px 18px 16px; max-width:380px; width:100%;
+  box-shadow:0 18px 50px rgba(31,45,74,.3); border:3px solid var(--line);}
+.fb-card.ok{border-color:var(--ok-line);}
+.fb-card.bad{border-color:var(--bad-line);}
+.fb-emoji{font-size:34px; text-align:center;}
+.fb-title{font-family:'Baloo 2'; font-size:22px; text-align:center; margin:4px 0;}
+.fb-card.ok .fb-title{color:var(--ok);}
+.fb-card.bad .fb-title{color:var(--bad);}
+.fb-correct{background:#f4f7fc; border-radius:12px; padding:9px 12px; font-weight:800; font-size:15.5px; margin:8px 0; text-align:center;}
+.fb-explain{font-size:13.5px; color:var(--ink2); font-weight:600; line-height:1.4;}
+.fb-close{position:absolute; top:8px; right:10px; border:none; background:#eef2f8; color:var(--ink2);
+  width:30px; height:30px; border-radius:50%; font-size:18px; font-weight:800; cursor:pointer; line-height:1;}
+.fb-close:hover{background:#e2e8f3;}
+.fb-next{display:block; width:100%; margin-top:10px;}
+
+/* nav */
+.navbar{flex:0 0 auto; display:flex; gap:8px; padding:8px 14px 12px; align-items:center;}
+.navbar .spacer{flex:1;}
+.nav-btn{font:inherit; font-weight:800; font-size:14px; border:2px solid var(--line); background:#fff;
+  color:var(--ink); border-radius:12px; padding:9px 14px; cursor:pointer;}
+.nav-btn:disabled{opacity:.4; cursor:default;}
+.nav-btn:hover:not(:disabled){border-color:var(--blue);}
+.review-note{font-size:12.5px; color:var(--amber-d); font-weight:800; text-align:center; margin-bottom:6px;}
+
+/* start / end */
+.center-card{background:var(--card); border:2px solid var(--line); border-radius:20px; box-shadow:var(--shadow);
+  padding:22px; text-align:center; margin:8px auto; max-width:520px;}
+.center-card h1{font-size:26px; margin:6px 0;}
+.center-card p{font-size:14.5px; color:var(--ink2); font-weight:600; line-height:1.5;}
+.big-btn{font-size:18px; padding:14px 28px; margin-top:12px;}
+.legend{font-size:12.5px; color:var(--ink2); text-align:left; background:#f4f7fc; border-radius:12px; padding:10px 12px; margin-top:12px; line-height:1.5;}
+.end-stars{font-size:40px; letter-spacing:6px; margin:6px 0;}
+.end-stars .off{opacity:.25;}
+
+@media (max-width:520px){
+  .mem-grid{grid-template-columns:repeat(4,1fr); gap:5px;}
+  .mem-card{font-size:11.5px;} .mem-card.ru{font-size:11px;}
+  .opts.two{grid-template-columns:1fr;}
+  .stage{padding:6px 10px 12px;}
+  .hud{padding:6px 10px 4px;}
+  .center-card{padding:16px;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="hud-row">
+      <div class="score-pill"><span class="star">⭐️</span><span>Очки:</span><span id="score">0</span></div>
+      <div class="stars-mini" id="starsMini"><span class="off">★</span><span class="off">★</span><span class="off">★</span></div>
+    </div>
+    <div class="journey">
+      <div class="journey-track">
+        <div class="journey-base"></div>
+        <div class="journey-fill" id="journeyFill"></div>
+        <svg class="hotel-end" viewBox="0 0 24 24" fill="none"><rect x="4" y="6" width="16" height="15" rx="1.5" fill="#3d7be0"/><rect x="7" y="9" width="3" height="3" fill="#fff"/><rect x="14" y="9" width="3" height="3" fill="#fff"/><rect x="7" y="14" width="3" height="3" fill="#fff"/><rect x="10" y="16" width="4" height="5" fill="#fff"/><path d="M3 6l9-4 9 4" stroke="#2a5fbd" stroke-width="2" stroke-linejoin="round" fill="#5a93ec"/></svg>
+        <svg class="plane" id="plane" viewBox="0 0 24 24" fill="none"><path d="M2 13l20-9-6 18-3.5-7L2 13z" fill="#ff7a59" stroke="#e0552f" stroke-width="1.2" stroke-linejoin="round"/><path d="M12.5 15L9 21l1-7" fill="#ffb02e" stroke="#e0552f" stroke-width="1.2" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="journey-label" id="journeyLabel">Путешествие: дом → отель · 0%</div>
+    </div>
+  </div>
+
+  <div class="stage" id="stage"></div>
+
+  <div class="navbar">
+    <button class="nav-btn" id="backBtn">← Назад</button>
+    <div class="spacer"></div>
+    <button class="nav-btn" id="fwdBtn" style="display:none;">Вперёд →</button>
+  </div>
+</div>
+
+<div class="fb" id="fb">
+  <div class="fb-back" id="fbBack"></div>
+  <div class="fb-card" id="fbCard">
+    <button class="fb-close" id="fbClose" aria-label="Закрыть">✕</button>
+    <div class="fb-emoji" id="fbEmoji">⭐️</div>
+    <div class="fb-title" id="fbTitle">ВЕРНО!</div>
+    <div class="fb-correct" id="fbCorrect" style="display:none;"></div>
+    <div class="fb-explain" id="fbExplain"></div>
+    <button class="btn fb-next" id="fbNext">Дальше →</button>
+  </div>
+</div>
+
+<script>
+const SCREENS = [{"type": "memory", "prompt": "Раунд 1: ключевые слова бронирования.", "pairs": [{"en": "accommodation", "ru": "жильё"}, {"en": "reservation", "ru": "бронь"}, {"en": "to book", "ru": "забронировать"}, {"en": "available", "ru": "свободный (есть в наличии)"}, {"en": "vacancy", "ru": "свободный номер"}, {"en": "guest", "ru": "гость"}, {"en": "receptionist", "ru": "администратор"}, {"en": "check-in", "ru": "заселение"}], "stageNo": 1, "stageTag": "Этап 1 · Словарь", "stageTitle": "Слова путешественника", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧳</div>"}, {"type": "memory", "prompt": "Раунд 2: номера и оплата.", "pairs": [{"en": "check-out", "ru": "выезд"}, {"en": "deposit", "ru": "залог"}, {"en": "refund", "ru": "возврат денег"}, {"en": "cancellation", "ru": "отмена"}, {"en": "breakfast", "ru": "завтрак"}, {"en": "key card", "ru": "ключ-карта"}, {"en": "single room", "ru": "одноместный номер"}, {"en": "double room", "ru": "двухместный номер"}], "stageNo": 1, "stageTag": "Этап 1 · Словарь", "stageTitle": "Слова путешественника", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧳</div>"}, {"type": "mc", "q": "Комната с одной кроватью для одного человека:", "options": ["single room", "double room", "twin room", "suite", "dormitory", "hostel"], "correct": 0, "explain": "single room — одноместный номер.", "stageNo": 2, "stageTag": "Этап 2 · Выбор", "stageTitle": "Найди слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔎</div>"}, {"type": "mc", "q": "Деньги, которые возвращают при отмене брони:", "options": ["refund", "deposit", "fee", "rate", "voucher", "charge"], "correct": 0, "explain": "refund — возврат денег.", "stageNo": 2, "stageTag": "Этап 2 · Выбор", "stageTitle": "Найди слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔎</div>"}, {"type": "mc", "q": "Кто работает на ресепшене и помогает гостям?", "options": ["receptionist", "guest", "lift", "voucher", "balcony", "deposit"], "correct": 0, "explain": "receptionist — администратор.", "stageNo": 2, "stageTag": "Этап 2 · Выбор", "stageTitle": "Найди слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔎</div>"}, {"type": "mc", "q": "Завтрак входит в стоимость. Завтрак ___ .", "options": ["included", "broken", "faulty", "refundable", "available", "extra"], "correct": 0, "explain": "breakfast is included — завтрак включён.", "stageNo": 2, "stageTag": "Этап 2 · Выбор", "stageTitle": "Найди слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔎</div>"}, {"type": "mc", "q": "Деньги, которые платят заранее и возвращают, если нет ущерба:", "options": ["deposit", "refund", "fee", "rate", "voucher", "charge"], "correct": 0, "explain": "deposit — залог.", "stageNo": 2, "stageTag": "Этап 2 · Выбор", "stageTitle": "Найди слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔎</div>"}, {"type": "mc", "q": "Когда все номера заняты, отель ___ .", "options": ["fully booked", "available", "vacancy", "en-suite", "ground floor", "half board"], "correct": 0, "explain": "fully booked — всё забронировано.", "stageNo": 2, "stageTag": "Этап 2 · Выбор", "stageTitle": "Найди слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔎</div>"}, {"type": "mc", "q": "Ванная внутри твоего собственного номера:", "options": ["en-suite", "shared bathroom", "balcony", "lift", "suite", "towel"], "correct": 0, "explain": "en-suite — собственная ванная в номере.", "stageNo": 2, "stageTag": "Этап 2 · Выбор", "stageTitle": "Найди слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔎</div>"}, {"type": "mc", "q": "Номер для двоих с одной большой кроватью:", "options": ["double room", "single room", "twin room", "dormitory", "suite", "hostel"], "correct": 0, "explain": "double room — двухместный с одной кроватью.", "stageNo": 2, "stageTag": "Этап 2 · Выбор", "stageTitle": "Найди слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔎</div>"}, {"type": "mc", "q": "Дешёвое жильё, где путешественники спят в общих комнатах:", "options": ["hostel", "hotel", "suite", "apartment", "balcony", "voucher"], "correct": 0, "explain": "hostel — хостел.", "stageNo": 2, "stageTag": "Этап 2 · Выбор", "stageTitle": "Найди слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔎</div>"}, {"type": "mc", "q": "Письмо или email, который подтверждает бронь:", "options": ["confirmation", "complaint", "cancellation", "deposit", "vacancy", "refund"], "correct": 0, "explain": "confirmation — подтверждение.", "stageNo": 2, "stageTag": "Этап 2 · Выбор", "stageTitle": "Найди слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔎</div>"}, {"type": "mc", "q": "Цена за одну ночь — это ___ .", "options": ["rate", "refund", "deposit", "voucher", "balcony", "lift"], "correct": 0, "explain": "rate (per night) — цена за ночь.", "stageNo": 2, "stageTag": "Этап 2 · Выбор", "stageTitle": "Найди слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔎</div>"}, {"type": "mc", "q": "Когда ты уезжаешь из отеля и сдаёшь ключ:", "options": ["check-out", "check-in", "booking", "deposit", "refund", "vacancy"], "correct": 0, "explain": "check-out — выезд.", "stageNo": 2, "stageTag": "Этап 2 · Выбор", "stageTitle": "Найди слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔎</div>"}, {"type": "tf", "statement": "A single room is for one person.", "correct": true, "explain": "Да, single room — для одного.", "stageNo": 3, "stageTag": "Этап 3 · Правда/Ложь", "stageTitle": "True or False", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⚖️</div>"}, {"type": "tf", "statement": "If a hotel is fully booked, you can still book a room.", "correct": false, "explain": "Fully booked = свободных номеров нет.", "stageNo": 3, "stageTag": "Этап 3 · Правда/Ложь", "stageTitle": "True or False", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⚖️</div>"}, {"type": "tf", "statement": "A refund means the hotel keeps your money.", "correct": false, "explain": "Refund — деньги возвращают тебе.", "stageNo": 3, "stageTag": "Этап 3 · Правда/Ложь", "stageTitle": "True or False", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⚖️</div>"}, {"type": "tf", "statement": "Breakfast included means you don't pay extra for breakfast.", "correct": true, "explain": "Included — уже в цене.", "stageNo": 3, "stageTag": "Этап 3 · Правда/Ложь", "stageTitle": "True or False", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⚖️</div>"}, {"type": "tf", "statement": "En-suite means the bathroom is inside your room.", "correct": true, "explain": "Верно.", "stageNo": 3, "stageTag": "Этап 3 · Правда/Ложь", "stageTitle": "True or False", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⚖️</div>"}, {"type": "tf", "statement": "Check-in is when you leave the hotel.", "correct": false, "explain": "Уезжаешь — это check-out.", "stageNo": 3, "stageTag": "Этап 3 · Правда/Ложь", "stageTitle": "True or False", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⚖️</div>"}, {"type": "tf", "statement": "A deposit is money you pay in advance.", "correct": true, "explain": "Залог платят заранее.", "stageNo": 3, "stageTag": "Этап 3 · Правда/Ложь", "stageTitle": "True or False", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⚖️</div>"}, {"type": "tf", "statement": "A twin room has one big bed.", "correct": false, "explain": "Twin room — две отдельные кровати.", "stageNo": 3, "stageTag": "Этап 3 · Правда/Ложь", "stageTitle": "True or False", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⚖️</div>"}, {"type": "tf", "statement": "If you cancel a non-refundable booking, you get your money back.", "correct": false, "explain": "Non-refundable — деньги не возвращают.", "stageNo": 3, "stageTag": "Этап 3 · Правда/Ложь", "stageTitle": "True or False", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⚖️</div>"}, {"type": "tf", "statement": "A receptionist works at the reception desk.", "correct": true, "explain": "Да.", "stageNo": 3, "stageTag": "Этап 3 · Правда/Ложь", "stageTitle": "True or False", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⚖️</div>"}, {"type": "tf", "statement": "Half board usually includes breakfast and dinner.", "correct": true, "explain": "Half board — завтрак и ужин.", "stageNo": 3, "stageTag": "Этап 3 · Правда/Ложь", "stageTitle": "True or False", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⚖️</div>"}, {"type": "tf", "statement": "A confirmation email proves that your room is booked.", "correct": true, "explain": "Подтверждение доказывает бронь.", "stageNo": 3, "stageTag": "Этап 3 · Правда/Ложь", "stageTitle": "True or False", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⚖️</div>"}, {"type": "anagram", "answer": "reservation", "scrambled": "senaeorrtvi", "hint": "бронирование (то же, что booking)", "explain": "reservation", "stageNo": 4, "stageTag": "Этап 4 · Анаграмма", "stageTitle": "Собери слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔤</div>"}, {"type": "anagram", "answer": "deposit", "scrambled": "eostipd", "hint": "залог, который возвращают", "explain": "deposit", "stageNo": 4, "stageTag": "Этап 4 · Анаграмма", "stageTitle": "Собери слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔤</div>"}, {"type": "anagram", "answer": "breakfast", "scrambled": "sakfrabte", "hint": "утренний приём пищи", "explain": "breakfast", "stageNo": 4, "stageTag": "Этап 4 · Анаграмма", "stageTitle": "Собери слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔤</div>"}, {"type": "anagram", "answer": "booking", "scrambled": "oginobk", "hint": "бронь", "explain": "booking", "stageNo": 4, "stageTag": "Этап 4 · Анаграмма", "stageTitle": "Собери слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔤</div>"}, {"type": "anagram", "answer": "vacancy", "scrambled": "naacvyc", "hint": "свободный номер", "explain": "vacancy", "stageNo": 4, "stageTag": "Этап 4 · Анаграмма", "stageTitle": "Собери слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔤</div>"}, {"type": "anagram", "answer": "refund", "scrambled": "eudfnr", "hint": "возврат денег", "explain": "refund", "stageNo": 4, "stageTag": "Этап 4 · Анаграмма", "stageTitle": "Собери слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔤</div>"}, {"type": "anagram", "answer": "balcony", "scrambled": "bncyaol", "hint": "площадка снаружи номера", "explain": "balcony", "stageNo": 4, "stageTag": "Этап 4 · Анаграмма", "stageTitle": "Собери слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔤</div>"}, {"type": "anagram", "answer": "hostel", "scrambled": "olhtse", "hint": "дешёвое жильё с общими комнатами", "explain": "hostel", "stageNo": 4, "stageTag": "Этап 4 · Анаграмма", "stageTitle": "Собери слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔤</div>"}, {"type": "anagram", "answer": "suite", "scrambled": "situe", "hint": "большой номер из нескольких комнат", "explain": "suite", "stageNo": 4, "stageTag": "Этап 4 · Анаграмма", "stageTitle": "Собери слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔤</div>"}, {"type": "anagram", "answer": "available", "scrambled": "eallibava", "hint": "свободный, в наличии", "explain": "available", "stageNo": 4, "stageTag": "Этап 4 · Анаграмма", "stageTitle": "Собери слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔤</div>"}, {"type": "typed", "mode": "word", "q": "Переведи на английский: бронь / бронирование", "accept": ["reservation", "booking"], "show": "reservation", "hint": "Артикль (a/the) можно не писать.", "explain": "reservation", "stageNo": 5, "stageTag": "Этап 5 · Перевод", "stageTitle": "Напиши слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⌨️</div>"}, {"type": "typed", "mode": "word", "q": "Переведи на английский: залог", "accept": ["deposit"], "show": "deposit", "hint": "Артикль (a/the) можно не писать.", "explain": "deposit", "stageNo": 5, "stageTag": "Этап 5 · Перевод", "stageTitle": "Напиши слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⌨️</div>"}, {"type": "typed", "mode": "word", "q": "Переведи на английский: возврат денег", "accept": ["refund"], "show": "refund", "hint": "Артикль (a/the) можно не писать.", "explain": "refund", "stageNo": 5, "stageTag": "Этап 5 · Перевод", "stageTitle": "Напиши слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⌨️</div>"}, {"type": "typed", "mode": "word", "q": "Переведи на английский: завтрак", "accept": ["breakfast"], "show": "breakfast", "hint": "Артикль (a/the) можно не писать.", "explain": "breakfast", "stageNo": 5, "stageTag": "Этап 5 · Перевод", "stageTitle": "Напиши слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⌨️</div>"}, {"type": "typed", "mode": "word", "q": "Переведи на английский: администратор (на ресепшене)", "accept": ["receptionist"], "show": "receptionist", "hint": "Артикль (a/the) можно не писать.", "explain": "receptionist", "stageNo": 5, "stageTag": "Этап 5 · Перевод", "stageTitle": "Напиши слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⌨️</div>"}, {"type": "typed", "mode": "word", "q": "Переведи на английский: одноместный номер", "accept": ["single room"], "show": "single room", "hint": "Артикль (a/the) можно не писать.", "explain": "single room", "stageNo": 5, "stageTag": "Этап 5 · Перевод", "stageTitle": "Напиши слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⌨️</div>"}, {"type": "typed", "mode": "word", "q": "Переведи на английский: двухместный номер (одна большая кровать)", "accept": ["double room"], "show": "double room", "hint": "Артикль (a/the) можно не писать.", "explain": "double room", "stageNo": 5, "stageTag": "Этап 5 · Перевод", "stageTitle": "Напиши слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⌨️</div>"}, {"type": "typed", "mode": "word", "q": "Переведи на английский: отмена брони", "accept": ["cancellation"], "show": "cancellation", "hint": "Артикль (a/the) можно не писать.", "explain": "cancellation", "stageNo": 5, "stageTag": "Этап 5 · Перевод", "stageTitle": "Напиши слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⌨️</div>"}, {"type": "typed", "mode": "word", "q": "Переведи на английский: ключ-карта", "accept": ["key card", "keycard"], "show": "key card", "hint": "Артикль (a/the) можно не писать.", "explain": "key card", "stageNo": 5, "stageTag": "Этап 5 · Перевод", "stageTitle": "Напиши слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⌨️</div>"}, {"type": "typed", "mode": "word", "q": "Переведи на английский: заселение", "accept": ["check-in", "check in", "checkin"], "show": "check-in", "hint": "Артикль (a/the) можно не писать.", "explain": "check-in", "stageNo": 5, "stageTag": "Этап 5 · Перевод", "stageTitle": "Напиши слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⌨️</div>"}, {"type": "typed", "mode": "word", "q": "Переведи на английский: выезд (из отеля)", "accept": ["check-out", "check out", "checkout"], "show": "check-out", "hint": "Артикль (a/the) можно не писать.", "explain": "check-out", "stageNo": 5, "stageTag": "Этап 5 · Перевод", "stageTitle": "Напиши слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⌨️</div>"}, {"type": "typed", "mode": "word", "q": "Переведи на английский: свободный номер (есть места)", "accept": ["vacancy"], "show": "vacancy", "hint": "Артикль (a/the) можно не писать.", "explain": "vacancy", "stageNo": 5, "stageTag": "Этап 5 · Перевод", "stageTitle": "Напиши слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⌨️</div>"}, {"type": "typed", "mode": "word", "q": "Переведи на английский: подтверждение брони", "accept": ["confirmation"], "show": "confirmation", "hint": "Артикль (a/the) можно не писать.", "explain": "confirmation", "stageNo": 5, "stageTag": "Этап 5 · Перевод", "stageTitle": "Напиши слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⌨️</div>"}, {"type": "typed", "mode": "word", "q": "Переведи на английский: жильё (общее слово)", "accept": ["accommodation"], "show": "accommodation", "hint": "Артикль (a/the) можно не писать.", "explain": "accommodation", "stageNo": 5, "stageTag": "Этап 5 · Перевод", "stageTitle": "Напиши слово", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⌨️</div>"}, {"type": "listen", "word": "reservation", "accept": [], "explain": "Слушай внимательно: reservation", "stageNo": 6, "stageTag": "Этап 6 · Аудирование", "stageTitle": "Послушай и запиши", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🎧</div>"}, {"type": "listen", "word": "deposit", "accept": [], "explain": "Слушай внимательно: deposit", "stageNo": 6, "stageTag": "Этап 6 · Аудирование", "stageTitle": "Послушай и запиши", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🎧</div>"}, {"type": "listen", "word": "breakfast", "accept": [], "explain": "Слушай внимательно: breakfast", "stageNo": 6, "stageTag": "Этап 6 · Аудирование", "stageTitle": "Послушай и запиши", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🎧</div>"}, {"type": "listen", "word": "receptionist", "accept": [], "explain": "Слушай внимательно: receptionist", "stageNo": 6, "stageTag": "Этап 6 · Аудирование", "stageTitle": "Послушай и запиши", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🎧</div>"}, {"type": "listen", "word": "cancellation", "accept": [], "explain": "Слушай внимательно: cancellation", "stageNo": 6, "stageTag": "Этап 6 · Аудирование", "stageTitle": "Послушай и запиши", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🎧</div>"}, {"type": "listen", "word": "available", "accept": [], "explain": "Слушай внимательно: available", "stageNo": 6, "stageTag": "Этап 6 · Аудирование", "stageTitle": "Послушай и запиши", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🎧</div>"}, {"type": "listen", "word": "confirmation", "accept": [], "explain": "Слушай внимательно: confirmation", "stageNo": 6, "stageTag": "Этап 6 · Аудирование", "stageTitle": "Послушай и запиши", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🎧</div>"}, {"type": "listen", "word": "luggage", "accept": [], "explain": "Слушай внимательно: luggage", "stageNo": 6, "stageTag": "Этап 6 · Аудирование", "stageTitle": "Послушай и запиши", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🎧</div>"}, {"type": "listen", "word": "towel", "accept": [], "explain": "Слушай внимательно: towel", "stageNo": 6, "stageTag": "Этап 6 · Аудирование", "stageTitle": "Послушай и запиши", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🎧</div>"}, {"type": "listen", "word": "balcony", "accept": [], "explain": "Слушай внимательно: balcony", "stageNo": 6, "stageTag": "Этап 6 · Аудирование", "stageTitle": "Послушай и запиши", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🎧</div>"}, {"type": "build", "tiles": ["I'd", "like", "to", "book", "a", "double", "room", "please"], "accept": ["I'd like to book a double room please", "Please I'd like to book a double room"], "translation": "Я бы хотел забронировать двухместный номер, пожалуйста.", "explain": "", "no_marker": true, "stageNo": 7, "stageTag": "Этап 7 · Предложения", "stageTitle": "Собери фразу", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧩</div>"}, {"type": "build", "tiles": ["Could", "you", "tell", "me", "if", "breakfast", "is", "included"], "accept": ["Could you tell me if breakfast is included"], "translation": "Не могли бы вы сказать, входит ли завтрак в стоимость?", "explain": "", "no_marker": true, "stageNo": 7, "stageTag": "Этап 7 · Предложения", "stageTitle": "Собери фразу", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧩</div>"}, {"type": "build", "tiles": ["Do", "you", "have", "any", "rooms", "available", "for", "tonight"], "accept": ["Do you have any rooms available for tonight", "Do you have any available rooms for tonight"], "translation": "У вас есть свободные номера на сегодня?", "explain": "", "no_marker": true, "stageNo": 7, "stageTag": "Этап 7 · Предложения", "stageTitle": "Собери фразу", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧩</div>"}, {"type": "build", "tiles": ["How", "much", "is", "the", "room", "per", "night"], "accept": ["How much is the room per night"], "translation": "Сколько стоит номер за ночь?", "explain": "", "no_marker": true, "stageNo": 7, "stageTag": "Этап 7 · Предложения", "stageTitle": "Собери фразу", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧩</div>"}, {"type": "build", "tiles": ["I", "would", "like", "a", "room", "with", "a", "sea", "view"], "accept": ["I would like a room with a sea view"], "translation": "Я бы хотел номер с видом на море.", "explain": "", "no_marker": true, "stageNo": 7, "stageTag": "Этап 7 · Предложения", "stageTitle": "Собери фразу", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧩</div>"}, {"type": "build", "tiles": ["Can", "I", "check", "in", "early", "please"], "accept": ["Can I check in early please", "Please can I check in early"], "translation": "Можно мне заселиться пораньше, пожалуйста?", "explain": "", "no_marker": true, "stageNo": 7, "stageTag": "Этап 7 · Предложения", "stageTitle": "Собери фразу", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧩</div>"}, {"type": "build", "tiles": ["Is", "the", "deposit", "refundable"], "accept": ["Is the deposit refundable"], "translation": "Залог возвращается?", "explain": "", "no_marker": true, "stageNo": 7, "stageTag": "Этап 7 · Предложения", "stageTitle": "Собери фразу", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧩</div>"}, {"type": "build", "tiles": ["We", "need", "a", "twin", "room", "for", "two", "nights"], "accept": ["We need a twin room for two nights"], "translation": "Нам нужен номер с двумя кроватями на две ночи.", "explain": "", "no_marker": true, "stageNo": 7, "stageTag": "Этап 7 · Предложения", "stageTitle": "Собери фразу", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧩</div>"}, {"type": "build", "tiles": ["Could", "you", "confirm", "my", "reservation", "please"], "accept": ["Could you confirm my reservation please", "Please could you confirm my reservation"], "translation": "Не могли бы вы подтвердить мою бронь, пожалуйста?", "explain": "", "no_marker": true, "stageNo": 7, "stageTag": "Этап 7 · Предложения", "stageTitle": "Собери фразу", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧩</div>"}, {"type": "build", "tiles": ["If", "you", "book", "now", "you", "will", "get", "a", "discount"], "accept": ["If you book now you will get a discount", "You will get a discount if you book now"], "translation": "Если вы забронируете сейчас, вы получите скидку.", "explain": "", "no_marker": true, "stageNo": 7, "stageTag": "Этап 7 · Предложения", "stageTitle": "Собери фразу", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧩</div>"}, {"type": "build", "tiles": ["The", "room", "has", "wifi", "and", "air", "conditioning"], "accept": ["The room has wifi and air conditioning", "The room has air conditioning and wifi"], "translation": "В номере есть вай-фай и кондиционер.", "explain": "", "no_marker": true, "stageNo": 7, "stageTag": "Этап 7 · Предложения", "stageTitle": "Собери фразу", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧩</div>"}, {"type": "build", "tiles": ["I'd", "like", "to", "cancel", "my", "booking"], "accept": ["I'd like to cancel my booking"], "translation": "Я бы хотел отменить мою бронь.", "explain": "", "no_marker": true, "stageNo": 7, "stageTag": "Этап 7 · Предложения", "stageTitle": "Собери фразу", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧩</div>"}, {"type": "build", "tiles": ["What", "time", "is", "check-out"], "accept": ["What time is check-out"], "translation": "Во сколько выезд (check-out)?", "explain": "", "no_marker": true, "stageNo": 7, "stageTag": "Этап 7 · Предложения", "stageTitle": "Собери фразу", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧩</div>"}, {"type": "build", "tiles": ["Could", "you", "tell", "me", "where", "the", "lift", "is"], "accept": ["Could you tell me where the lift is"], "translation": "Не могли бы вы сказать, где находится лифт?", "explain": "", "no_marker": true, "stageNo": 7, "stageTag": "Этап 7 · Предложения", "stageTitle": "Собери фразу", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🧩</div>"}, {"type": "gap", "prompt": "Диалог по телефону: вставь пропущенные слова.", "text": "<b>Receptionist:</b> Good morning, City Hotel. How can I help you?<br><b>Guest:</b> Hello, I'd like to {0} a room, please.<br><b>Receptionist:</b> Of course. For how many nights?<br><b>Guest:</b> For three nights. Do you have a {1} room available?<br><b>Receptionist:</b> Yes, we do. Breakfast is {2} in the price.<br><b>Guest:</b> Great. How much is it {3} night?<br><b>Receptionist:</b> It's 80 euros. We need a {4} of 20 euros.<br><b>Guest:</b> No problem. Can I get a {5} email, please?<br><b>Receptionist:</b> Certainly!", "gaps": [{"answer": "book", "explain": "to book a room — забронировать номер."}, {"answer": "double", "accept": ["single", "twin"], "explain": "double / single / twin room — тип номера."}, {"answer": "included", "explain": "breakfast is included — завтрак включён."}, {"answer": "per", "explain": "per night — за ночь."}, {"answer": "deposit", "explain": "deposit — залог."}, {"answer": "confirmation", "explain": "confirmation email — письмо-подтверждение."}], "distractors": ["balcony", "vacancy", "towel", "early"], "stageNo": 8, "stageTag": "Этап 8 · Диалоги", "stageTitle": "Заполни пропуски", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">💬</div>"}, {"type": "gap", "prompt": "Заселение и небольшая проблема: вставь слова.", "text": "<b>Guest:</b> Hi, I have a {0} under the name Smith.<br><b>Receptionist:</b> Welcome! Here is your {1} card for room 204.<br><b>Guest:</b> Thank you. What time is {2} tomorrow?<br><b>Receptionist:</b> At 11 a.m. Breakfast is on the {3} floor.<br><b>Guest:</b> Actually, the heater in my room is {4}. Could someone fix it?<br><b>Receptionist:</b> I'm so sorry. I'll send someone. Is there anything {5}?<br><b>Guest:</b> No, that's all. Thank you!", "gaps": [{"answer": "reservation", "accept": ["booking"], "explain": "reservation / booking — бронь."}, {"answer": "key", "explain": "key card — ключ-карта."}, {"answer": "check-out", "accept": ["checkout"], "explain": "check-out — выезд."}, {"answer": "ground", "explain": "ground floor — первый этаж."}, {"answer": "broken", "accept": ["faulty"], "explain": "broken / faulty — сломан."}, {"answer": "else", "explain": "anything else — что-нибудь ещё."}], "distractors": ["deposit", "included", "single", "wifi"], "stageNo": 8, "stageTag": "Этап 8 · Диалоги", "stageTitle": "Заполни пропуски", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">💬</div>"}, {"type": "rank", "prompt": "Расставь шаги бронирования по порядку:", "items": ["Search for a hotel", "Choose a room", "Pay the deposit", "Get a confirmation"], "explain": "Сначала ищем отель, потом выбираем номер, платим залог, получаем подтверждение.", "stageNo": 9, "stageTag": "Этап 9 · Порядок", "stageTitle": "Расставь по порядку", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔢</div>"}, {"type": "rank", "prompt": "Порядок событий в отеле:", "items": ["Arrive at the hotel", "Check in at reception", "Get the key card", "Check out in the morning"], "explain": "Приехал → заселился → получил ключ → выехал.", "stageNo": 9, "stageTag": "Этап 9 · Порядок", "stageTitle": "Расставь по порядку", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔢</div>"}, {"type": "rank", "prompt": "Собери диалог по порядку:", "items": ["Do you have any rooms?", "Yes, for how many nights?", "For two nights, please.", "Great, you're booked!"], "explain": "Вопрос → уточнение → ответ → подтверждение.", "stageNo": 9, "stageTag": "Этап 9 · Порядок", "stageTitle": "Расставь по порядку", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔢</div>"}, {"type": "rank", "prompt": "Шаги при отмене брони:", "items": ["Call the hotel", "Ask to cancel the booking", "Get a refund", "Receive a cancellation email"], "explain": "Звонок → просьба отменить → возврат → письмо об отмене.", "stageNo": 9, "stageTag": "Этап 9 · Порядок", "stageTitle": "Расставь по порядку", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">🔢</div>"}, {"type": "mc", "q": "Выбери вежливую просьбу: «___ tell me the price?»", "options": ["Could you", "You could", "Do you", "Are you", "Have you", "You will"], "correct": 0, "explain": "Could you ...? — вежливая просьба.", "timer": 15, "stageNo": 10, "stageTag": "Этап 10 · Викторина на время", "stageTitle": "Quiz на время ⏱", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⏱️</div>"}, {"type": "mc", "q": "Выбери правильный косвенный вопрос:", "options": ["Could you tell me where the lift is?", "Could you tell me where is the lift?", "Could you tell me where the lift?", "Where the lift is?", "Could you where the lift is?", "Tell me where is lift?"], "correct": 0, "explain": "В косвенном вопросе прямой порядок: ...where the lift is.", "timer": 15, "stageNo": 10, "stageTag": "Этап 10 · Викторина на время", "stageTitle": "Quiz на время ⏱", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⏱️</div>"}, {"type": "mc", "q": "Present Perfect: «I ___ already booked the room.»", "options": ["have", "has", "am", "did", "was", "do"], "correct": 0, "explain": "I have booked — Present Perfect.", "timer": 15, "stageNo": 10, "stageTag": "Этап 10 · Викторина на время", "stageTitle": "Quiz на время ⏱", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⏱️</div>"}, {"type": "mc", "q": "Сравнительная степень: «This room is ___ than that one.»", "options": ["cheaper", "cheap", "cheapest", "more cheap", "the cheaper", "cheaplier"], "correct": 0, "explain": "cheap → cheaper.", "timer": 15, "stageNo": 10, "stageTag": "Этап 10 · Викторина на время", "stageTitle": "Quiz на время ⏱", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⏱️</div>"}, {"type": "mc", "q": "First Conditional: «If you book today, you ___ a discount.»", "options": ["will get", "get will", "would got", "are get", "will getting", "got"], "correct": 0, "explain": "If + Present, ... will + V.", "timer": 15, "stageNo": 10, "stageTag": "Этап 10 · Викторина на время", "stageTitle": "Quiz на время ⏱", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⏱️</div>"}, {"type": "mc", "q": "«Breakfast ___ included in the price.»", "options": ["is", "are", "be", "being", "has", "am"], "correct": 0, "explain": "Breakfast is included — пассив, ед.число.", "timer": 15, "stageNo": 10, "stageTag": "Этап 10 · Викторина на время", "stageTitle": "Quiz на время ⏱", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⏱️</div>"}, {"type": "mc", "q": "Превосходная степень: «It's ___ hotel in the city.»", "options": ["the most expensive", "most expensive", "the expensivest", "more expensive", "the more expensive", "expensivest"], "correct": 0, "explain": "the most expensive — длинное прилагательное.", "timer": 15, "stageNo": 10, "stageTag": "Этап 10 · Викторина на время", "stageTitle": "Quiz на время ⏱", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⏱️</div>"}, {"type": "mc", "q": "Вежливость: «Would you ___ waiting a moment?»", "options": ["mind", "like", "want", "please", "could", "need"], "correct": 0, "explain": "Would you mind + V-ing?", "timer": 15, "stageNo": 10, "stageTag": "Этап 10 · Викторина на время", "stageTitle": "Quiz на время ⏱", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⏱️</div>"}, {"type": "mc", "q": "«How ___ is the room per night?»", "options": ["much", "many", "long", "old", "far", "big"], "correct": 0, "explain": "How much — про цену (uncountable).", "timer": 15, "stageNo": 10, "stageTag": "Этап 10 · Викторина на время", "stageTitle": "Quiz на время ⏱", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⏱️</div>"}, {"type": "mc", "q": "«We ___ to check in at 2 p.m.»", "options": ["would like", "would liked", "like would", "are like", "will liked", "like to"], "correct": 0, "explain": "would like to do.", "timer": 15, "stageNo": 10, "stageTag": "Этап 10 · Викторина на время", "stageTitle": "Quiz на время ⏱", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⏱️</div>"}, {"type": "mc", "q": "Модальный глагол: «You ___ pay a deposit before check-in.»", "options": ["have to", "have", "has to", "having to", "must to", "do have"], "correct": 0, "explain": "have to + V — необходимость.", "timer": 15, "stageNo": 10, "stageTag": "Этап 10 · Викторина на время", "stageTitle": "Quiz на время ⏱", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⏱️</div>"}, {"type": "mc", "q": "Косвенный вопрос: «Do you know what time ___?»", "options": ["check-in is", "is check-in", "check-in", "check-in are", "is the check-in is", "check-in be"], "correct": 0, "explain": "...what time check-in is — прямой порядок.", "timer": 15, "stageNo": 10, "stageTag": "Этап 10 · Викторина на время", "stageTitle": "Quiz на время ⏱", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">⏱️</div>"}, {"type": "boss", "startHp": 8, "title": "Босс: Капризный Чемодан-Администратор", "intro": "Верный ответ — удар (−1 HP). Ошибка — босс лечится (+1 HP)!", "questions": [{"q": "What word means 'money back when you cancel'?", "options": ["refund", "deposit", "fee", "voucher"], "correct": 0, "explain": "refund — возврат."}, {"q": "Polite request for a room with a sea view:", "options": ["I'd like a room with a sea view, please.", "I want sea view room.", "Give me sea view room.", "Room sea view please."], "correct": 0, "explain": "Вежливо: I'd like ..., please."}, {"q": "Indirect question — correct form:", "options": ["Could you tell me if breakfast is included?", "Could you tell me is breakfast included?", "Could you tell me breakfast is included if?", "Tell me is included breakfast?"], "correct": 0, "explain": "if + прямой порядок."}, {"q": "'The booking is non-refundable' means:", "options": ["You can't get your money back.", "You get all your money back.", "Breakfast is free.", "The room is free."], "correct": 0, "explain": "non-refundable — без возврата."}, {"q": "Choose the correct comparative:", "options": ["A hostel is cheaper than a hotel.", "A hostel is more cheap than a hotel.", "A hostel is cheapest than a hotel.", "A hostel is the cheaper a hotel."], "correct": 0, "explain": "cheaper than."}, {"q": "A 'twin room' has:", "options": ["two single beds", "one big bed", "no beds", "only a shared bathroom"], "correct": 0, "explain": "twin — две отдельные кровати."}, {"q": "Present Perfect — correct:", "options": ["Have you confirmed my reservation?", "Did you confirmed my reservation?", "Have you confirm my reservation?", "You have confirm reservation?"], "correct": 0, "explain": "Have you + V3."}, {"q": "Which one is a place to stay?", "options": ["guesthouse", "cancellation", "deposit", "refund"], "correct": 0, "explain": "guesthouse — гостевой дом."}, {"q": "First Conditional — correct:", "options": ["If you pay now, you'll get a discount.", "If you will pay now, you get a discount.", "If you pay now, you would got a discount.", "If you paying now, you get a discount."], "correct": 0, "explain": "If + Present, will + V."}, {"q": "'En-suite' means:", "options": ["a private bathroom in the room", "a shared bathroom", "a balcony", "a lift"], "correct": 0, "explain": "en-suite — своя ванная."}, {"q": "Best polite way to complain:", "options": ["Excuse me, the heater isn't working. Could you help?", "The heater is bad. Fix it now.", "Your heater broken. Do it.", "Heater no work."], "correct": 0, "explain": "Вежливая жалоба + просьба."}, {"q": "Superlative — correct:", "options": ["It's the most comfortable room.", "It's most comfortable room.", "It's the comfortablest room.", "It's more comfortable room."], "correct": 0, "explain": "the most comfortable."}, {"q": "You want to leave later than 11 a.m. You ask for:", "options": ["a late check-out", "an early check-in", "a refund", "a deposit"], "correct": 0, "explain": "late check-out — поздний выезд."}, {"q": "Which means 'all rooms are taken'?", "options": ["fully booked", "available", "vacancy", "en-suite"], "correct": 0, "explain": "fully booked."}, {"q": "Correct question about price:", "options": ["How much is the room per night?", "How many the room per night?", "How much are the room per night?", "How long is the room price?"], "correct": 0, "explain": "How much is ... per night?"}, {"q": "Final: best confirmation request:", "options": ["Could you send me a confirmation email, please?", "Send confirmation now.", "I want confirmation email give me.", "You send me confirm email."], "correct": 0, "explain": "Could you send me ..., please?"}], "stageNo": 11, "stageTag": "Этап 11 · Босс", "stageTitle": "Финальный босс", "icon": "<div class=\"stage-icon\" style=\"font-size:32px;display:flex;align-items:center;justify-content:center;line-height:1;\">👾</div>"}];
+const META = {"stageCount": 11};
+
+/* ===== helpers ===== */
+const $=id=>document.getElementById(id);
+const stageEl=$('stage');
+const ARTICLES=['a','an','the'];
+const CONTR={
+ "i'm":"i am","you're":"you are","we're":"we are","they're":"they are","it's":"it is",
+ "that's":"that is","there's":"there is","what's":"what is","he's":"he is","she's":"she is",
+ "i'll":"i will","you'll":"you will","we'll":"we will","they'll":"they will","it'll":"it will","he'll":"he will","she'll":"she will",
+ "i'd":"i would","you'd":"you would","we'd":"we would","they'd":"they would","he'd":"he would","she'd":"she would",
+ "i've":"i have","you've":"you have","we've":"we have","they've":"they have",
+ "don't":"do not","doesn't":"does not","didn't":"did not","isn't":"is not","aren't":"are not",
+ "wasn't":"was not","weren't":"were not","haven't":"have not","hasn't":"has not","hadn't":"had not",
+ "won't":"will not","wouldn't":"would not","can't":"cannot","couldn't":"could not","shouldn't":"should not",
+ "mustn't":"must not","let's":"let us"
+};
+function baseNorm(s){
+  return (s||'').toString().toLowerCase()
+    .replace(/[’`´]/g,"'")
+    .replace(/[.,!?;:"“”]/g,'')
+    .replace(/\s+/g,' ').trim();
+}
+function expandContr(s){
+  let out=s;
+  for(const k in CONTR){ out=out.split(k).join(CONTR[k]); }
+  return out.replace(/\s+/g,' ').trim();
+}
+function stripArticles(s){
+  return s.split(' ').filter(w=>!ARTICLES.includes(w)).join(' ').trim();
+}
+// word/short-phrase compare: ignore articles + contractions
+function matchWord(input, accepts){
+  const cand=new Set();
+  let i=baseNorm(input); cand.add(i); cand.add(expandContr(i)); cand.add(stripArticles(i)); cand.add(stripArticles(expandContr(i)));
+  for(const a of accepts){
+    let n=baseNorm(a);
+    const set=new Set([n,expandContr(n),stripArticles(n),stripArticles(expandContr(n))]);
+    for(const c of cand){ if(set.has(c)) return true; }
+  }
+  return false;
+}
+// sentence compare: keep articles, allow contraction toggling on both sides
+function matchSentence(input, accepts){
+  let i=baseNorm(input);
+  const cand=new Set([i, expandContr(i)]);
+  for(const a of accepts){
+    let n=baseNorm(a);
+    const set=new Set([n, expandContr(n)]);
+    for(const c of cand){ if(set.has(c)) return true; }
+  }
+  return false;
+}
+
+/* ===== item counting ===== */
+function itemsIn(s){
+  if(s.type==='memory') return s.pairs.length;
+  if(s.type==='boss') return s.questions.length;
+  if(s.type==='gap') return s.gaps.length;
+  return 1;
+}
+let TOTAL_ITEMS=0; SCREENS.forEach(s=>TOTAL_ITEMS+=itemsIn(s));
+const MAX_POINTS=TOTAL_ITEMS*10;
+
+/* ===== state ===== */
+const ST={
+  idx:-1,            // -1 = start screen
+  points:0,
+  correctCount:0,
+  results:{},        // screenIndex -> {done:bool, awarded:int, snapshot:any}
+  review:false
+};
+
+/* ===== HUD ===== */
+function bumpScore(){const s=$('score'); s.classList.add('score-bump'); setTimeout(()=>s.classList.remove('score-bump'),200);}
+function award(n){
+  for(let k=0;k<n;k++){ST.correctCount++;}
+  ST.points+=10*n;
+  animateScore();
+  updateJourney();
+}
+let shownScore=0;
+function animateScore(){
+  const el=$('score'); bumpScore();
+  const target=ST.points;
+  const step=()=>{ if(shownScore<target){ shownScore=Math.min(target,shownScore+10); el.textContent=shownScore; requestAnimationFrame(step);} };
+  step();
+  updateStarsMini();
+}
+function updateStarsMini(){
+  const pct=ST.points/MAX_POINTS;
+  const n = pct>=0.9?3 : pct>=0.75?2 : pct>=0.5?1 : 0;
+  const sp=$('starsMini').children;
+  for(let i=0;i<3;i++) sp[i].className = i<n?'on':'off';
+}
+function lerp(a,b,t){return Math.round(a+(b-a)*t);}
+function setBg(t){ // t 0..1
+  // morning blue -> warm sunset near hotel
+  const top=[lerp(191,40,t),lerp(227,42,t),lerp(245,90,t)];
+  const bot=[lerp(233,255,t),lerp(245,200,t),lerp(251,150,t)];
+  document.body.style.background=`linear-gradient(180deg,rgb(${top.join(',')}),rgb(${bot.join(',')}))`;
+}
+function updateJourney(){
+  const pct=TOTAL_ITEMS?ST.correctCount/TOTAL_ITEMS:0;
+  $('journeyFill').style.width=(pct*100)+'%';
+  $('plane').style.left=(pct*100)+'%';
+  $('journeyLabel').textContent='Путешествие: дом → отель · '+Math.round(pct*100)+'%';
+  setBg(pct);
+}
+
+/* ===== feedback ===== */
+let pendingNext=null;
+function showCorrect(extra){
+  const fb=$('fb'); $('fbCard').className='fb-card ok';
+  $('fbEmoji').textContent='⭐️'; $('fbTitle').textContent='ВЕРНО! +10 ⭐️';
+  $('fbCorrect').style.display='none';
+  $('fbExplain').textContent=extra||'';
+  $('fbExplain').style.display=extra?'block':'none';
+  $('fbNext').style.display='none'; $('fbClose').style.display='none';
+  fb.style.display='flex';
+  clearTimeout(window._t);
+  window._t=setTimeout(()=>{ fb.style.display='none'; if(pendingNext){const f=pendingNext;pendingNext=null;f();} },1350);
+}
+function showWrong(correctText, explain){
+  const fb=$('fb'); $('fbCard').className='fb-card bad';
+  $('fbEmoji').textContent='❌'; $('fbTitle').textContent='НЕВЕРНО';
+  if(correctText){ $('fbCorrect').style.display='block'; $('fbCorrect').textContent='Правильно: '+correctText; }
+  else $('fbCorrect').style.display='none';
+  $('fbExplain').textContent=explain||''; $('fbExplain').style.display=explain?'block':'none';
+  $('fbNext').style.display='block'; $('fbClose').style.display='block';
+  fb.style.display='flex';
+}
+function hideFb(){ $('fb').style.display='none'; }
+$('fbClose').onclick=()=>{ hideFb(); };
+$('fbBack').onclick=()=>{ if($('fbNext').style.display!=='none') return; };
+$('fbNext').onclick=()=>{ hideFb(); if(pendingNext){const f=pendingNext;pendingNext=null;f();} };
+
+/* ===== navigation ===== */
+function goNext(){
+  if(ST.idx<SCREENS.length-1){ ST.idx++; ST.review=false; render(); }
+  else { renderEnd(); }
+}
+function recordDone(awarded, snapshot){
+  ST.results[ST.idx]={done:true, awarded:awarded, snapshot:snapshot};
+}
+$('backBtn').onclick=()=>{
+  if(ST.idx>0){ ST.idx--; ST.review=true; render(); }
+  else if(ST.idx===0){ ST.idx=-1; ST.review=false; render(); }
+};
+$('fwdBtn').onclick=()=>{
+  // forward in review -> next undone or just +1
+  if(ST.idx<SCREENS.length-1){ ST.idx++; ST.review=!!(ST.results[ST.idx]&&ST.results[ST.idx].done); render(); }
+  else renderEnd();
+};
+function updateNav(){
+  $('backBtn').style.display='inline-block';
+  $('backBtn').disabled = ST.idx<=-1;
+  const fwd=$('fwdBtn');
+  if(ST.review && ST.idx<SCREENS.length-1){ fwd.style.display='inline-block'; }
+  else fwd.style.display='none';
+}
+
+/* ===== render dispatch ===== */
+function render(){
+  hideFb(); updateNav();
+  if(ST.idx===-1){ renderStart(); return; }
+  const s=SCREENS[ST.idx];
+  stageEl.scrollTop=0;
+  let html=stageBanner(s)+'';
+  stageEl.innerHTML=html+'<div id="screenBody"></div>';
+  const body=$('screenBody');
+  if(ST.review){ body.insertAdjacentHTML('beforebegin','<div class="review-note">🔁 Повтор пройденного — очки не начисляются</div>'); }
+  const fn=RENDER[s.type]; fn(s, body, ST.review);
+}
+function stageBanner(s){
+  return `<div class="stage-banner">${s.icon||''}<div><div class="t">${s.stageTag||''}</div><div class="h display">${s.stageTitle||''}</div></div></div>
+  <div class="progress-dots">Этап ${s.stageNo}/${META.stageCount} · экран ${ST.idx+1} из ${SCREENS.length}</div>`;
+}
+
+/* ===== START ===== */
+function renderStart(){
+  $('backBtn').disabled=true; $('fwdBtn').style.display='none';
+  stageEl.innerHTML=`
+   <div class="center-card">
+     <svg width="96" height="96" viewBox="0 0 100 100">
+       <circle cx="50" cy="36" r="20" fill="#ffd9a8"/>
+       <path d="M30 34c0-12 9-20 20-20s20 8 20 20" fill="#6b4f3a"/>
+       <circle cx="43" cy="36" r="2.6" fill="#1f2d4a"/><circle cx="57" cy="36" r="2.6" fill="#1f2d4a"/>
+       <path d="M44 44c3 3 9 3 12 0" stroke="#1f2d4a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+       <rect x="28" y="56" width="44" height="30" rx="10" fill="#3d7be0"/>
+       <rect x="40" y="62" width="20" height="14" rx="4" fill="#ffb02e"/>
+       <rect x="64" y="58" width="14" height="22" rx="4" fill="#ff7a59"/>
+       <rect x="68" y="54" width="6" height="6" rx="2" fill="#e0552f"/>
+     </svg>
+     <h1 class="display">Booking Accommodation</h1>
+     <p>Помоги путешественнику забронировать жильё! Пройди все этапы — от поиска отеля до заселения и решения проблем. Уровень <b>B1</b>.</p>
+     <div class="legend">
+       🎯 <b>${TOTAL_ITEMS} заданий</b>, ${META.stageCount} этапов.<br>
+       ✅ Верный ответ: <b>+10 очков</b> и плюс к шкале путешествия.<br>
+       ⭐️ Звёзды: 1★ от ${Math.round(MAX_POINTS*0.5)}, 2★ от ${Math.round(MAX_POINTS*0.75)}, 3★ от ${Math.round(MAX_POINTS*0.9)} (макс. ${MAX_POINTS}).<br>
+       🔁 Можно вернуться назад кнопкой «Назад».<br>
+       💡 Ошибся — окно с правильным ответом не исчезнет, закрой его крестиком, когда разберёшься.
+     </div>
+     <button class="btn big-btn amber" id="startBtn">Начать путешествие ✈️</button>
+   </div>`;
+  $('startBtn').onclick=()=>{ ST.idx=0; ST.review=false; render(); };
+}
+
+/* ===== generic single-item finalize ===== */
+function finalizeSingle(correct, awarded, correctText, explain){
+  if(correct){ award(awarded); recordDone(awarded,{correct:true}); pendingNext=goNext; showCorrect(explain); }
+  else { recordDone(0,{correct:false}); pendingNext=goNext; showWrong(correctText, explain); }
+}
+
+/* ===== RENDERERS ===== */
+const RENDER={};
+
+/* memory */
+RENDER.memory=function(s,body,review){
+  const pairs=s.pairs;
+  const cards=[];
+  pairs.forEach((p,i)=>{ cards.push({k:i,side:'en',txt:p.en}); cards.push({k:i,side:'ru',txt:p.ru}); });
+  // deterministic shuffle by index so review looks same
+  const order = s._order || (s._order = shuffle(cards.map((_,i)=>i), s.stageNo*97+ST.idx*13));
+  body.innerHTML=`<div class="q-card"><div class="prompt">${s.prompt}</div>
+    <div class="subprompt">Найди пары: английское слово ↔ перевод. Нажми две карточки.</div>
+    <div class="mem-grid" id="memGrid"></div></div>`;
+  const grid=$('memGrid');
+  const matched=new Set();
+  let first=null, lock=false;
+  order.forEach(oi=>{
+    const c=cards[oi];
+    const el=document.createElement('div');
+    el.className='mem-card'; el.dataset.k=c.k; el.dataset.side=c.side; el.dataset.oi=oi;
+    el.innerHTML='<span class="q">?</span>';
+    grid.appendChild(el);
+    if(review){ el.classList.add('matched'); el.classList.add(c.side==='ru'?'ru':''); el.innerHTML=c.txt; }
+  });
+  if(review){ return; }
+  grid.querySelectorAll('.mem-card').forEach(el=>{
+    el.onclick=()=>{
+      if(lock||el.classList.contains('matched')||el===first) return;
+      const c=cards[+el.dataset.oi];
+      el.classList.add('flip'); el.classList.toggle('ru', c.side==='ru'); el.innerHTML=c.txt;
+      if(!first){ first=el; return; }
+      const c1=cards[+first.dataset.oi];
+      if(c1.k===c.k && c1.side!==c.side){
+        first.classList.add('matched'); el.classList.add('matched');
+        first.classList.remove('flip'); el.classList.remove('flip');
+        matched.add(c.k); award(1); first=null;
+        if(matched.size===pairs.length){ recordDone(pairs.length,{}); setTimeout(()=>{ pendingNext=goNext; showCorrect('Все пары найдены!'); },300); }
+      } else {
+        lock=true; const a=first, b=el;
+        setTimeout(()=>{
+          [a,b].forEach(x=>{ x.classList.remove('flip','ru'); x.innerHTML='<span class="q">?</span>'; });
+          first=null; lock=false;
+        },800);
+      }
+    };
+  });
+};
+
+/* multiple choice (+ optional timer) */
+RENDER.mc=function(s,body,review){
+  const two = s.options.every(o=>o.length<=14) && s.options.length>=4;
+  let timerHtml = s.timer? `<div class="attempts" id="timerLbl">⏱ Время: ${s.timer} c</div>`:'';
+  body.innerHTML=`<div class="q-card">
+     <div class="prompt">${s.q}</div>
+     ${s.en?`<div class="en-text">${s.en}</div>`:''}
+     ${s.sub?`<div class="subprompt">${s.sub}</div>`:''}
+     ${timerHtml}
+     <div class="opts ${two?'two':''}" id="opts"></div></div>`;
+  const opts=$('opts');
+  const snap=ST.results[ST.idx]?ST.results[ST.idx].snapshot:null;
+  s.options.forEach((o,i)=>{
+    const b=document.createElement('button'); b.className='opt'; b.innerHTML=(s.emoji?`<span class="opt-em">${s.emoji[i]||''}</span>`:'')+`<span>${o}</span>`;
+    opts.appendChild(b);
+    if(review){
+      if(i===s.correct) b.classList.add('is-ok');
+      else if(snap&&snap.chosen===i) b.classList.add('is-bad');
+      else b.classList.add('dim');
+      b.disabled=true; return;
+    }
+    b.onclick=()=>choose(i);
+  });
+  if(review) return;
+  let answered=false, timer=null, left=s.timer;
+  if(s.timer){
+    timer=setInterval(()=>{ left--; const t=$('timerLbl'); if(t)t.textContent='⏱ Время: '+left+' c';
+      if(left<=0){ clearInterval(timer); if(!answered){ answered=true; finishWrong(); } } },1000);
+  }
+  function disableAll(chosen){ opts.querySelectorAll('.opt').forEach((b,i)=>{ b.disabled=true; if(i===s.correct)b.classList.add('is-ok'); else if(i===chosen)b.classList.add('is-bad'); }); }
+  function choose(i){
+    if(answered) return; answered=true; if(timer)clearInterval(timer);
+    ST.results[ST.idx]={snapshot:{chosen:i}};
+    if(i===s.correct){ disableAll(i); finalizeSingle(true,1,null,s.explain); ST.results[ST.idx].snapshot.chosen=i; ST.results[ST.idx].done=true; ST.results[ST.idx].awarded=1; }
+    else { disableAll(i); ST.results[ST.idx]={done:true,awarded:0,snapshot:{chosen:i}}; pendingNext=goNext; showWrong(s.options[s.correct], s.explain); }
+  }
+  function finishWrong(){ disableAll(-1); ST.results[ST.idx]={done:true,awarded:0,snapshot:{chosen:-1}}; pendingNext=goNext; showWrong(s.options[s.correct], '⏱ Время вышло. '+(s.explain||'')); }
+};
+
+/* true / false */
+RENDER.tf=function(s,body,review){
+  body.innerHTML=`<div class="q-card">
+    <div class="prompt">Правда или ложь?</div>
+    <div class="en-text">${s.statement}</div>
+    <div class="tf-wrap" id="tf" style="margin-top:10px;">
+      <button class="opt tf-btn" data-v="true">✅ True (правда)</button>
+      <button class="opt tf-btn" data-v="false">❌ False (ложь)</button>
+    </div></div>`;
+  const snap=ST.results[ST.idx]?ST.results[ST.idx].snapshot:null;
+  const btns=$('tf').querySelectorAll('.tf-btn');
+  if(review){
+    btns.forEach(b=>{ const v=b.dataset.v==='true'; b.disabled=true;
+      if(v===s.correct) b.classList.add('is-ok'); else if(snap&&snap.chosen===v) b.classList.add('is-bad'); else b.classList.add('dim'); });
+    return;
+  }
+  let answered=false;
+  btns.forEach(b=>{ b.onclick=()=>{ if(answered)return; answered=true; const v=b.dataset.v==='true';
+    btns.forEach(x=>{x.disabled=true; const xv=x.dataset.v==='true'; if(xv===s.correct)x.classList.add('is-ok'); else if(xv===v)x.classList.add('is-bad');});
+    const ok=v===s.correct;
+    ST.results[ST.idx]={done:true,awarded:ok?1:0,snapshot:{chosen:v}};
+    if(ok){ award(1); pendingNext=goNext; showCorrect(s.explain); }
+    else { pendingNext=goNext; showWrong((s.correct?'True (правда)':'False (ложь)'), s.explain); }
+  };});
+};
+
+/* anagram */
+RENDER.anagram=function(s,body,review){
+  body.innerHTML=`<div class="q-card">
+    <div class="prompt">Анаграмма: собери слово</div>
+    <div class="subprompt">${s.hint}</div>
+    <div class="prompt" style="letter-spacing:4px; font-size:24px; margin:6px 0;">${s.scrambled.toUpperCase()}</div>
+    <div class="inp-row"><input class="txt" id="anaInp" autocomplete="off" autocapitalize="off" placeholder="введите слово..."><button class="btn" id="anaBtn">Проверить</button></div>
+    <div class="attempts" id="anaAtt"></div></div>`;
+  const snap=ST.results[ST.idx]?ST.results[ST.idx].snapshot:null;
+  if(review){ const inp=$('anaInp'); inp.value=s.answer; inp.disabled=true; $('anaBtn').disabled=true; inp.style.borderColor='var(--ok-line)'; inp.style.color='var(--ok)'; return; }
+  let tries=0;
+  function check(){
+    const val=$('anaInp').value;
+    if(matchWord(val,[s.answer].concat(s.accept||[]))){
+      $('anaInp').disabled=true; $('anaBtn').disabled=true;
+      ST.results[ST.idx]={done:true,awarded:1,snapshot:{}}; award(1); pendingNext=goNext; showCorrect(s.explain);
+    } else {
+      tries++;
+      if(tries>=2){ $('anaInp').disabled=true; $('anaBtn').disabled=true; ST.results[ST.idx]={done:true,awarded:0,snapshot:{}}; pendingNext=goNext; showWrong(s.answer, s.explain); }
+      else { $('anaAtt').textContent='Попробуй ещё раз. Осталась 1 попытка.'; $('anaInp').focus(); }
+    }
+  }
+  $('anaBtn').onclick=check;
+  $('anaInp').addEventListener('keydown',e=>{ if(e.key==='Enter')check(); });
+  $('anaInp').focus();
+};
+
+/* typed (word or sentence) */
+RENDER.typed=function(s,body,review){
+  body.innerHTML=`<div class="q-card">
+    <div class="prompt">${s.q}</div>
+    ${s.en?`<div class="en-text">${s.en}</div>`:''}
+    ${s.hint?`<div class="hint-line">💡 ${s.hint}</div>`:''}
+    <div class="inp-row" style="margin-top:8px;"><input class="txt" id="tIn" autocomplete="off" placeholder="ваш ответ..."><button class="btn" id="tBtn">Проверить</button></div>
+    <div class="attempts" id="tAtt"></div></div>`;
+  if(review){ const inp=$('tIn'); inp.value=s.show||(s.accept[0]); inp.disabled=true; $('tBtn').disabled=true; inp.style.borderColor='var(--ok-line)'; inp.style.color='var(--ok)'; return; }
+  let tries=0;
+  const cmp = s.mode==='sentence'? matchSentence : matchWord;
+  function check(){
+    const val=$('tIn').value;
+    if(val.trim() && cmp(val, s.accept)){
+      $('tIn').disabled=true; $('tBtn').disabled=true; ST.results[ST.idx]={done:true,awarded:1,snapshot:{}}; award(1); pendingNext=goNext; showCorrect(s.explain);
+    } else {
+      tries++;
+      if(tries>=2){ $('tIn').disabled=true; $('tBtn').disabled=true; ST.results[ST.idx]={done:true,awarded:0,snapshot:{}}; pendingNext=goNext; showWrong(s.show||s.accept[0], s.explain); }
+      else { $('tAtt').textContent='Почти! Осталась 1 попытка.'; $('tIn').focus(); }
+    }
+  }
+  $('tBtn').onclick=check; $('tIn').addEventListener('keydown',e=>{ if(e.key==='Enter')check(); }); $('tIn').focus();
+};
+
+/* listen & type (speech synthesis) */
+RENDER.listen=function(s,body,review){
+  body.innerHTML=`<div class="q-card">
+    <div class="prompt">Послушай и запиши слово</div>
+    <div class="subprompt">Нажми 🔊, прослушай и напиши то, что услышал.</div>
+    <button class="btn amber" id="playBtn" style="margin:4px 0 8px;">🔊 Прослушать</button>
+    <div class="inp-row"><input class="txt" id="lIn" autocomplete="off" autocapitalize="off" placeholder="напиши слово..."><button class="btn" id="lBtn">Проверить</button></div>
+    <div class="attempts" id="lAtt"></div></div>`;
+  function say(){ try{ window.speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(s.word); u.rate=.9; u.lang='en-GB';
+    const vs=window.speechSynthesis.getVoices(); const v=vs.find(x=>/en-GB/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang)); if(v)u.voice=v; window.speechSynthesis.speak(u);}catch(e){} }
+  $('playBtn').onclick=say;
+  if(review){ const inp=$('lIn'); inp.value=s.word; inp.disabled=true; $('lBtn').disabled=true; inp.style.borderColor='var(--ok-line)'; inp.style.color='var(--ok)'; return; }
+  setTimeout(say,350);
+  let tries=0;
+  function check(){
+    const val=$('lIn').value;
+    if(val.trim() && matchWord(val,[s.word].concat(s.accept||[]))){
+      $('lIn').disabled=true; $('lBtn').disabled=true; ST.results[ST.idx]={done:true,awarded:1,snapshot:{}}; award(1); pendingNext=goNext; showCorrect('🔊 '+s.word);
+    } else { tries++; if(tries>=2){ $('lIn').disabled=true; $('lBtn').disabled=true; ST.results[ST.idx]={done:true,awarded:0,snapshot:{}}; pendingNext=goNext; showWrong(s.word, s.explain); }
+      else { $('lAtt').textContent='Послушай ещё раз и попробуй снова (1 попытка).'; $('lIn').focus(); } }
+  }
+  $('lBtn').onclick=check; $('lIn').addEventListener('keydown',e=>{ if(e.key==='Enter')check(); }); $('lIn').focus();
+};
+
+/* build sentence from tiles */
+RENDER.build=function(s,body,review){
+  body.innerHTML=`<div class="q-card">
+    <div class="prompt">Собери предложение</div>
+    <div class="subprompt">${s.translation}</div>
+    <div class="build-line" id="line"></div>
+    <div class="bank" id="bank"></div>
+    <div class="inp-row" style="margin-top:10px;">
+      <button class="btn" id="bCheck">Проверить</button>
+      <button class="btn ghost small" id="bReset">Сбросить</button>
+    </div>
+    <div class="attempts" id="bAtt"></div></div>`;
+  const line=$('line'), bank=$('bank');
+  const order = s._order || (s._order = shuffle(s.tiles.map((_,i)=>i), s.stageNo*53+ST.idx*7));
+  let chosen=[];
+  if(review){
+    (s.accept[0].split(' ')).forEach(w=>{ const t=document.createElement('div'); t.className='tile'; t.textContent=w; t.style.background='var(--ok-bg)'; t.style.borderColor='var(--ok-line)'; t.style.color='var(--ok)'; line.appendChild(t); });
+    $('bCheck').disabled=true; $('bReset').disabled=true; return;
+  }
+  function draw(){
+    line.innerHTML=''; bank.innerHTML='';
+    chosen.forEach((oi,pos)=>{ const t=document.createElement('div'); t.className='tile'; t.textContent=s.tiles[oi];
+      t.onclick=()=>{ chosen.splice(pos,1); draw(); }; line.appendChild(t); });
+    order.forEach(oi=>{ const t=document.createElement('div'); t.className='tile'+(chosen.includes(oi)?' used':''); t.textContent=s.tiles[oi];
+      t.onclick=()=>{ if(!chosen.includes(oi)){ chosen.push(oi); draw(); } }; bank.appendChild(t); });
+  }
+  draw();
+  let tries=0;
+  $('bReset').onclick=()=>{ chosen=[]; draw(); $('bAtt').textContent=''; };
+  $('bCheck').onclick=()=>{
+    const sent=chosen.map(oi=>s.tiles[oi]).join(' ');
+    if(matchSentence(sent, s.accept)){
+      ST.results[ST.idx]={done:true,awarded:1,snapshot:{}}; award(1);
+      line.querySelectorAll('.tile').forEach(t=>{t.style.background='var(--ok-bg)';t.style.borderColor='var(--ok-line)';t.style.color='var(--ok)';});
+      pendingNext=goNext; showCorrect(s.explain);
+    } else { tries++; if(tries>=2){ ST.results[ST.idx]={done:true,awarded:0,snapshot:{}}; pendingNext=goNext; showWrong(s.accept[0], s.explain); }
+      else { $('bAtt').textContent='Не совсем. Проверь порядок слов. Осталась 1 попытка.'; } }
+  };
+};
+
+/* gap fill: dialogue with blanks, shared bank, sequential */
+RENDER.gap=function(s,body,review){
+  let textHtml=s.text;
+  s.gaps.forEach((g,i)=>{ textHtml=textHtml.replace('{'+i+'}', `<span class="gap-slot" id="slot${i}" data-i="${i}">${i+1}</span>`); });
+  body.innerHTML=`<div class="q-card">
+    <div class="prompt">${s.prompt||'Вставь нужные фразы в текст'}</div>
+    <div class="subprompt">Выбери фразу из банка для каждого пропуска по порядку.</div>
+    <div class="gap-text">${textHtml}</div>
+    <div class="bank" id="gbank" style="margin-top:12px;"></div></div>`;
+  const slots=s.gaps.map((g,i)=>$('slot'+i));
+  if(review){
+    s.gaps.forEach((g,i)=>{ slots[i].textContent=g.answer; slots[i].classList.add('filled','ok'); });
+    return;
+  }
+  let cur=0;
+  slots[0].classList.add('active');
+  const bank=$('gbank');
+  const chips=s.gaps.map(g=>g.answer).concat(s.distractors||[]);
+  const ord=shuffle(chips.map((_,i)=>i), s.stageNo*31+ST.idx*5);
+  ord.forEach(ci=>{ const c=document.createElement('button'); c.className='tile'; c.textContent=chips[ci]; bank.appendChild(c);
+    c.onclick=()=>place(chips[ci], c); });
+  function markChipUsed(val){ bank.querySelectorAll('.tile').forEach(b=>{ if(baseNorm(b.textContent)===baseNorm(val)) b.classList.add('used'); }); }
+  function place(val, chipEl){
+    if(cur>=s.gaps.length) return;
+    const g=s.gaps[cur]; const slot=slots[cur];
+    const ok = matchSentence(val, [g.answer].concat(g.accept||[]));
+    chipEl.classList.add('used');
+    slot.classList.remove('active');
+    if(ok){
+      slot.textContent=val; slot.classList.add('filled','ok'); award(1); cur++;
+      if(cur<s.gaps.length){ slots[cur].classList.add('active'); flash('ВЕРНО! +10 ⭐️'); }
+      else { flash('ВЕРНО! +10 ⭐️'); finishGap(); }
+    } else {
+      // reveal correct answer in the slot so the dialogue still reads correctly, advance immediately
+      slot.textContent=g.answer; slot.classList.add('filled','ok'); markChipUsed(g.answer);
+      cur++;
+      if(cur<s.gaps.length){ slots[cur].classList.add('active'); }
+      else { finishGap(); }
+      pendingNext=null;            // error window is informational; closing it must not skip anything
+      showWrong(g.answer, g.explain);
+    }
+  }
+  function flash(txt){
+    const fb=$('fb'); $('fbCard').className='fb-card ok'; $('fbEmoji').textContent='⭐️'; $('fbTitle').textContent=txt;
+    $('fbCorrect').style.display='none'; $('fbExplain').style.display='none'; $('fbNext').style.display='none'; $('fbClose').style.display='none';
+    fb.style.display='flex'; clearTimeout(window._t); window._t=setTimeout(()=>{ fb.style.display='none'; },900);
+  }
+  function finishGap(){
+    const got=s.gaps.filter((g,i)=>slots[i].classList.contains('ok')).length;
+    recordDone(got,{});
+    if(!$('gapNext')){
+      const wrap=document.createElement('div'); wrap.style.marginTop='12px'; wrap.style.textAlign='center';
+      const nb=document.createElement('button'); nb.className='btn amber'; nb.id='gapNext'; nb.textContent='Дальше →';
+      nb.onclick=()=>{ hideFb(); goNext(); };
+      wrap.appendChild(nb); $('screenBody').querySelector('.q-card').appendChild(wrap);
+    }
+  }
+  if(!ST.results[ST.idx]) ST.results[ST.idx]={done:false,awarded:0,snapshot:{}};
+};
+
+/* rank order */
+RENDER.rank=function(s,body,review){
+  body.innerHTML=`<div class="q-card">
+    <div class="prompt">${s.prompt}</div>
+    <div class="subprompt">Нажимай по порядку, чтобы построить правильную последовательность.</div>
+    <div class="build-line" id="rline"></div>
+    <div class="bank" id="rbank"></div>
+    <div class="inp-row" style="margin-top:10px;">
+      <button class="btn" id="rCheck">Проверить</button>
+      <button class="btn ghost small" id="rReset">Сбросить</button>
+    </div>
+    <div class="attempts" id="rAtt"></div></div>`;
+  const order = s._order || (s._order = shuffle(s.items.map((_,i)=>i), s.stageNo*41+ST.idx*9));
+  const line=$('rline'), bank=$('rbank');
+  let chosen=[];
+  if(review){ s.items.forEach((it)=>{ const t=document.createElement('div'); t.className='tile'; t.textContent=it; t.style.background='var(--ok-bg)'; t.style.borderColor='var(--ok-line)'; t.style.color='var(--ok)'; line.appendChild(t); }); $('rCheck').disabled=true; $('rReset').disabled=true; return; }
+  function draw(){
+    line.innerHTML=''; bank.innerHTML='';
+    chosen.forEach((oi,pos)=>{ const t=document.createElement('div'); t.className='tile'; t.textContent=(pos+1)+'. '+s.items[oi]; t.onclick=()=>{ chosen.splice(pos,1); draw(); }; line.appendChild(t); });
+    order.forEach(oi=>{ const t=document.createElement('div'); t.className='tile'+(chosen.includes(oi)?' used':''); t.textContent=s.items[oi]; t.onclick=()=>{ if(!chosen.includes(oi)){chosen.push(oi);draw();} }; bank.appendChild(t); });
+  }
+  draw(); let tries=0;
+  $('rReset').onclick=()=>{ chosen=[]; draw(); $('rAtt').textContent=''; };
+  $('rCheck').onclick=()=>{
+    const correct = chosen.length===s.items.length && chosen.every((oi,pos)=>oi===pos);
+    if(correct){ ST.results[ST.idx]={done:true,awarded:1,snapshot:{}}; award(1);
+      line.querySelectorAll('.tile').forEach(t=>{t.style.background='var(--ok-bg)';t.style.borderColor='var(--ok-line)';t.style.color='var(--ok)';});
+      pendingNext=goNext; showCorrect(s.explain);
+    } else { tries++; if(tries>=2){ ST.results[ST.idx]={done:true,awarded:0,snapshot:{}}; pendingNext=goNext; showWrong(s.items.map((it,i)=>(i+1)+'. '+it).join('  →  '), s.explain); }
+      else { $('rAtt').textContent='Порядок неверный. Осталась 1 попытка.'; } }
+  };
+};
+
+/* boss */
+RENDER.boss=function(s,body,review){
+  if(review){
+    body.innerHTML=`<div class="q-card"><div class="prompt">🏆 Финальный босс — пройден</div><div class="subprompt">Ты справился с бронированием в самый сложный момент!</div></div>`;
+    return;
+  }
+  let qi = (ST.results[ST.idx]&&ST.results[ST.idx].snapshot&&typeof ST.results[ST.idx].snapshot.qi==='number')?ST.results[ST.idx].snapshot.qi:0;
+  let hp = s.startHp;
+  const bossSvg=`<svg class="boss-svg" id="bossSvg" viewBox="0 0 120 120">
+     <rect x="20" y="40" width="80" height="62" rx="12" fill="#5a4a8a"/>
+     <rect x="20" y="40" width="80" height="16" rx="8" fill="#6d5aa6"/>
+     <rect x="52" y="26" width="16" height="18" rx="5" fill="#3f3466"/>
+     <circle cx="44" cy="70" r="9" fill="#fff"/><circle cx="76" cy="70" r="9" fill="#fff"/>
+     <circle cx="44" cy="72" r="4.5" fill="#1f2d4a"/><circle cx="76" cy="72" r="4.5" fill="#1f2d4a"/>
+     <path d="M40 90c8-6 32-6 40 0" stroke="#1f2d4a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+     <path d="M34 60l10 4M86 60l-10 4" stroke="#1f2d4a" stroke-width="3" stroke-linecap="round"/>
+   </svg>`;
+  body.innerHTML=`<div class="q-card boss-stage">
+    <div class="prompt" style="text-align:center;">${s.title||'Финальный босс: Капризный Чемодан-Администратор'}</div>
+    <div class="subprompt" style="text-align:center;">${s.intro||'Каждый верный ответ — удар! Ошибка — босс восстанавливает HP.'}</div>
+    ${bossSvg}
+    <div class="boss-hp-wrap">
+      <div class="boss-hp-bar"><div class="boss-hp-fill" id="bossHp"></div></div>
+      <div class="boss-hp-label" id="bossHpLbl"></div>
+    </div>
+    <div style="width:100%;">
+      <div class="prompt" id="bq" style="margin-top:4px;"></div>
+      <div class="opts" id="bopts"></div>
+    </div>
+  </div>`;
+  const maxHp=s.startHp;
+  function drawHp(){ $('bossHp').style.width=Math.max(0,hp/maxHp*100)+'%'; $('bossHpLbl').textContent='HP босса: '+Math.max(0,hp)+' / '+maxHp; }
+  function loadQ(){
+    if(qi>=s.questions.length || hp<=0){ endBoss(); return; }
+    const q=s.questions[qi];
+    $('bq').textContent='Вопрос '+(qi+1)+'. '+q.q;
+    const opts=$('bopts'); opts.innerHTML='';
+    q.options.forEach((o,i)=>{ const b=document.createElement('button'); b.className='opt'; b.textContent=o; opts.appendChild(b);
+      b.onclick=()=>answer(i,b); });
+  }
+  function answer(i,b){
+    const q=s.questions[qi];
+    const opts=$('bopts').querySelectorAll('.opt');
+    opts.forEach((x,k)=>{ x.disabled=true; if(k===q.correct)x.classList.add('is-ok'); else if(k===i)x.classList.add('is-bad'); });
+    if(i===q.correct){ hp--; award(1); $('bossSvg').classList.add('boss-hit'); setTimeout(()=>$('bossSvg').classList.remove('boss-hit'),300); drawHp();
+      ST.results[ST.idx]={done:(qi+1>=s.questions.length||hp<=0),awarded:(ST.results[ST.idx]?ST.results[ST.idx].awarded:0)+1,snapshot:{qi:qi+1}};
+      pendingNext=()=>{ qi++; if(qi>=s.questions.length||hp<=0){endBoss();} else loadQ(); };
+      showCorrect('Удар! −1 HP');
+    } else { hp=Math.min(maxHp,hp+1); drawHp();
+      ST.results[ST.idx]={done:false,awarded:(ST.results[ST.idx]?ST.results[ST.idx].awarded:0),snapshot:{qi:qi+1}};
+      pendingNext=()=>{ qi++; if(qi>=s.questions.length){endBoss();} else loadQ(); };
+      showWrong(q.options[q.correct], (q.explain||'')+' Босс восстановил HP!');
+    }
+  }
+  function endBoss(){
+    const win=hp<=0;
+    $('bq').textContent = win? '🏆 Босс повержен! Бронирование спасено!' : 'Раунд окончен. Босс ещё держится, но ты отлично поработал!';
+    $('bopts').innerHTML='';
+    ST.results[ST.idx]={done:true,awarded:(ST.results[ST.idx]?ST.results[ST.idx].awarded:0),snapshot:{qi:qi}};
+    const nb=document.createElement('button'); nb.className='btn amber'; nb.textContent='Финал →'; nb.onclick=goNext; $('bopts').appendChild(nb);
+  }
+  drawHp(); loadQ();
+};
+
+/* ===== END ===== */
+function renderEnd(){
+  ST.idx=SCREENS.length; updateNav(); $('backBtn').disabled=false; $('fwdBtn').style.display='none';
+  hideFb();
+  const pct=ST.points/MAX_POINTS;
+  const stars = pct>=0.9?3 : pct>=0.75?2 : pct>=0.5?1 : 0;
+  const starStr='★★★'.split('').map((c,i)=>i<stars?'<span>★</span>':'<span class="off">★</span>').join('');
+  let msg = stars===3?'Идеальное бронирование! Ты настоящий гуру путешествий. 🌟' :
+            stars===2?'Отличная работа! Жильё забронировано. ✈️' :
+            stars===1?'Хорошо! Цель достигнута, есть куда расти. 💪' :
+            'Путешествие пройдено. Повтори этапы и попробуй снова! 🔁';
+  stageEl.innerHTML=`<div class="center-card">
+    <svg width="90" height="90" viewBox="0 0 100 100"><rect x="18" y="30" width="64" height="56" rx="6" fill="#3d7be0"/><path d="M14 30l36-16 36 16" fill="#5a93ec" stroke="#2a5fbd" stroke-width="3" stroke-linejoin="round"/><rect x="28" y="42" width="12" height="12" fill="#fff"/><rect x="60" y="42" width="12" height="12" fill="#fff"/><rect x="42" y="62" width="16" height="24" fill="#ffb02e"/></svg>
+    <h1 class="display">Заселение завершено!</h1>
+    <div class="end-stars">${starStr}</div>
+    <p>${msg}</p>
+    <div class="legend" style="text-align:center;">Очки: <b>${ST.points}</b> из ${MAX_POINTS}<br>Верных ответов: <b>${ST.correctCount}</b> из ${TOTAL_ITEMS}</div>
+    <button class="btn big-btn amber" id="againBtn">Сыграть заново 🔁</button>
+  </div>`;
+  $('againBtn').onclick=()=>{ location.reload(); };
+}
+
+/* ===== util shuffle (seeded, stable) ===== */
+function shuffle(arr, seed){
+  const a=arr.slice(); let s=seed||1;
+  function rnd(){ s=(s*9301+49297)%233280; return s/233280; }
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+/* warm up voices */
+if('speechSynthesis' in window){ window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged=()=>window.speechSynthesis.getVoices(); }
+
+updateJourney(); updateStarsMini(); render();
+</script>
+</body>
+</html>
